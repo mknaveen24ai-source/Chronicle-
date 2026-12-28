@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Chronicle Aperture — Illuminated Manuscript Arcade</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top Illuminated Header / HUD (visible during gameplay) -->
+    <header id="hud" class="hud hidden" aria-label="Game Heads-Up Display">
+      <div class="hud-left">
+        <div class="hud-badge hud-level-badge">
+          <span class="hud-label">Folio</span>
+          <span id="hud-level" class="hud-value">I · Illuminated Chamber</span>
+        </div>
+        <div class="hud-badge">
+          <span class="hud-label">Score</span>
+          <span id="hud-score" class="hud-value">0</span>
+          <span id="hud-combo" class="combo-pill hidden">x1</span>
+        </div>
+        <div class="hud-badge">
+          <span class="hud-label">Captures</span>
+          <span id="hud-captures" class="hud-value">0 / 6</span>
+        </div>
+      </div>
+
+      <div class="hud-center">
+        <div class="meter-group" title="Remaining Illumination">
+          <div class="meter-header">
+            <span class="hud-label">Candlelight</span>
+            <span id="hud-light-text" class="meter-num">100%</span>
+          </div>
+          <div class="meter-track">
+            <div id="hud-light-fill" class="meter-fill meter-light" style="width: 100%"></div>
+          </div>
+        </div>
+
+        <div class="meter-group" title="Marginalia Ink Danger">
+          <div class="meter-header">
+            <span class="hud-label">Ink Danger</span>
+            <span id="hud-ink-text" class="meter-num">0%</span>
+          </div>
+          <div class="meter-track">
+            <div id="hud-ink-fill" class="meter-fill meter-ink" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <div class="hud-badge hud-activations-badge" title="Every 3rd successful activation reverses adjacent conveyors">
+          <span class="hud-label">Activations</span>
+          <div class="activation-row">
+            <span id="hud-activations" class="hud-value">0</span>
+            <div class="reversal-pips" aria-label="Progress toward conveyor reversal">
+              <span id="pip-1" class="pip"></span>
+              <span id="pip-2" class="pip"></span>
+              <span id="pip-3" class="pip"></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="hud-badge hud-conveyor-badge" title="Adjacent Conveyor Direction">
+          <span class="hud-label">Conveyors</span>
+          <span id="hud-conveyor" class="hud-value conveyor-dir">→ Forward</span>
+        </div>
+
+        <div class="hud-badge hud-integrity-badge" title="Seal Integrity (Misalignment Strikes)">
+          <span class="hud-label">Seal</span>
+          <div id="hud-integrity" class="integrity-pips" aria-label="Seal Integrity">
+            <span class="seal-pip active"></span>
+            <span class="seal-pip active"></span>
+            <span class="seal-pip active"></span>
+          </div>
+        </div>
+
+        <div class="hud-actions">
+          <button id="btn-hud-sound" class="icon-btn" type="button" aria-label="Toggle Sound" title="Toggle Sound">
+            <span class="sound-icon">♪ On</span>
+          </button>
+          <button id="btn-hud-pause" class="icon-btn" type="button" aria-label="Pause Game" title="Pause (Esc)">
+            ❚❚
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Illuminated Manuscript Stage -->
+    <main id="stage-wrap" class="stage-wrap">
+      <div class="canvas-frame">
+        <canvas id="game-canvas" width="1100" height="680" aria-label="Chronicle Aperture Game Canvas"></canvas>
+
+        <!-- Dynamic Tutorial / Event Banner -->
+        <div id="tutorial-banner" class="tutorial-banner hidden" role="status" aria-live="polite">
+          <span id="tutorial-text"></span>
+        </div>
+
+        <!-- Conveyor Reversal Callout Toast -->
+        <div id="reversal-toast" class="reversal-toast hidden" role="status" aria-live="assertive">
+          <span class="reversal-emblem">⇄</span>
+          <span id="reversal-toast-text">Conveyors Reversed!</span>
+        </div>
+      </div>
+
+      <!-- Tactile Mouse / Touch Control Bar -->
+      <div id="control-deck" class="control-deck hidden" aria-label="Aperture Controls">
+        <button id="btn-rotate-ccw" class="ctrl-btn" type="button" aria-label="Rotate Counterclockwise">
+          <span class="ctrl-glyph">⟲</span>
+          <span class="ctrl-text">Rotate Left <kbd>A / ←</kbd></span>
+        </button>
+        <button id="btn-activate-seal" class="ctrl-btn ctrl-btn-primary" type="button" aria-label="Activate Aperture Shutter">
+          <span class="ctrl-glyph">✦</span>
+          <span class="ctrl-text">Activate Seal <kbd>Space</kbd></span>
+        </button>
+        <button id="btn-rotate-cw" class="ctrl-btn" type="button" aria-label="Rotate Clockwise">
+          <span class="ctrl-glyph">⟳</span>
+          <span class="ctrl-text">Rotate Right <kbd>D / →</kbd></span>
+        </button>
+      </div>
+    </main>
+
+    <!-- SCREEN 1: MAIN MENU -->
+    <section id="screen-menu" class="overlay-screen" aria-labelledby="menu-title">
+      <div class="manuscript-card menu-card">
+        <div class="card-corner tl"></div>
+        <div class="card-corner tr"></div>
+        <div class="card-corner bl"></div>
+        <div class="card-corner br"></div>
+
+        <p class="folio-tag">Codex G0576 · Illuminated Arcade</p>
+        <h1 id="menu-title" class="game-title">Chronicle Aperture</h1>
+        <p class="game-subtitle">
+          Align the ancient brass parchment-seal iris to capture fleeting manuscript silhouettes before candlelight fades and creeping marginalia ink claims the page.
+        </p>
+
+        <div class="menu-buttons">
+          <button id="btn-play" class="btn btn-primary" type="button">Begin Illumination</button>
+          <button id="btn-instructions" class="btn btn-secondary" type="button">Codex Instructions</button>
+          <div class="menu-subrow">
+            <button id="btn-menu-sound" class="btn btn-outline" type="button">Sound: On</button>
+            <button id="btn-credits" class="btn btn-outline" type="button">Credits</button>
+          </div>
+        </div>
+
+        <div class="controls-strip">
+          <span><kbd>A</kbd> / <kbd>←</kbd> Rotate CCW</span>
+          <span><kbd>D</kbd> / <kbd>→</kbd> Rotate CW</span>
+          <span><kbd>Space</kbd> / Click Seal: Capture</span>
+          <span><kbd>Esc</kbd> Pause</span>
+          <span><kbd>R</kbd> Restart</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN 2: INSTRUCTIONS -->
+    <section id="screen-instructions" class="overlay-screen hidden" aria-labelledby="instructions-title">
+      <div class="manuscript-card instructions-card">
+        <div class="card-corner tl"></div>
+        <div class="card-corner tr"></div>
+        <div class="card-corner bl"></div>
+        <div class="card-corner br"></div>
+
+        <p class="folio-tag">Scribe's Manual</p>
+        <h2 id="instructions-title" class="screen-heading">How to Master the Aperture</h2>
+
+        <div class="instructions-grid">
+          <article class="rule-block">
+            <h3>1. Align the Shutter</h3>
+            <p>Rotate the central iris blades with <kbd>A</kbd>/<kbd>D</kbd> or <kbd>←</kbd>/<kbd>→</kbd> (or drag/click the aperture buttons) until the golden sighting notch matches the approaching silhouette's orientation seal.</p>
+          </article>
+          <article class="rule-block">
+            <h3>2. Capture in the Focal Zone</h3>
+            <p>Wait until the silhouette enters the glowing central Focal Ring, then press <kbd>Space</kbd> or click the central seal to snap the shutter. Accurate timing builds combos and restores candlelight.</p>
+          </article>
+          <article class="rule-block">
+            <h3>3. Every 3rd Seal Reverses Conveyors</h3>
+            <p>Every <strong>3rd successful capture</strong> triggers a mechanical gear shift that reverses the direction of the adjacent conveyor tracks and unleashes a pulse that purges nearby ink.</p>
+          </article>
+          <article class="rule-block">
+            <h3>4. Guard Light &amp; Repel Ink</h3>
+            <p>Do not let candlelight reach 0%, do not let creeping marginalia ink enter the open sight slit to reach 100% danger, and avoid 3 misaligned activations or the parchment seal will shatter.</p>
+          </article>
+        </div>
+
+        <div class="controls-legend">
+          <h4>Controls</h4>
+          <ul>
+            <li><strong>Keyboard:</strong> <kbd>A</kbd>/<kbd>←</kbd> Counterclockwise · <kbd>D</kbd>/<kbd>→</kbd> Clockwise · <kbd>Space</kbd> Activate · <kbd>Esc</kbd> Pause · <kbd>R</kbd> Restart</li>
+            <li><strong>Mouse / Touch:</strong> Click or hold on-screen rotation pedals, drag around the aperture ring, or click the central seal to activate.</li>
+          </ul>
+        </div>
+
+        <div class="overlay-actions">
+          <button id="btn-instructions-play" class="btn btn-primary" type="button">Begin Level I</button>
+          <button id="btn-instructions-back" class="btn btn-secondary" type="button">Return to Menu</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- CREDITS OVERLAY -->
+    <section id="screen-credits" class="overlay-screen hidden" aria-labelledby="credits-title">
+      <div class="manuscript-card compact-card">
+        <div class="card-corner tl"></div>
+        <div class="card-corner tr"></div>
+        <div class="card-corner bl"></div>
+        <div class="card-corner br"></div>
+
+        <p class="folio-tag">Colophon</p>
+        <h2 id="credits-title" class="screen-heading">Credits</h2>
+        <div class="credits-body">
+          <p><strong>Chronicle Aperture (G0576)</strong></p>
+          <p>Crafted in HTML5 Canvas, CSS3, and modular vanilla JavaScript with procedural manuscript textures and Web Audio synthesis.</p>
+          <p>Design, Engineering &amp; Illuminated Art Direction: <strong>mknaveen24ai-source</strong></p>
+        </div>
+        <div class="overlay-actions">
+          <button id="btn-credits-back" class="btn btn-secondary" type="button">Return to Menu</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN 5: PAUSE -->
+    <section id="screen-pause" class="overlay-screen hidden" aria-labelledby="pause-title">
+      <div class="manuscript-card compact-card">
+        <div class="card-corner tl"></div>
+        <div class="card-corner tr"></div>
+        <div class="card-corner bl"></div>
+        <div class="card-corner br"></div>
+
+        <p class="folio-tag">Chronicle Suspended</p>
+        <h2 id="pause-title" class="screen-heading">Paused</h2>
+
+        <div class="controls-legend compact-controls">
+          <p><kbd>A</kbd>/<kbd>←</kbd> Rotate CCW · <kbd>D</kbd>/<kbd>→</kbd> Rotate CW · <kbd>Space</kbd> Activate · <kbd>Esc</kbd> Resume · <kbd>R</kbd> Restart</p>
+        </div>
+
+        <div class="menu-buttons">
+          <button id="btn-resume" class="btn btn-primary" type="button">Resume Illumination</button>
+          <button id="btn-pause-restart" class="btn btn-secondary" type="button">Restart Game</button>
+          <button id="btn-pause-sound" class="btn btn-outline" type="button">Sound: On</button>
+          <button id="btn-pause-menu" class="btn btn-outline" type="button">Main Menu</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN 6: LEVEL 1 COMPLETE -->
+    <section id="screen-level-complete" class="overlay-screen hidden" aria-labelledby="level-complete-title">
+      <div class="manuscript-card compact-card">
+        <div class="card-corner tl"></div>
+        <div class="card-corner tr"></div>
+        <div class="card-corner bl"></div>
+        <div class="card-corner br"></div>
+
+        <p class="folio-tag">Folio I Sealed</p>
+        <h2 id="level-complete-title" class="screen-heading">The Illuminated Chamber Complete</h2>
+        <p class="screen-desc">You have mastered the brass iris. Ahead lies <strong>The Last Illumination</strong> — swifter silhouettes, dual conveyors, and fierce marginalia ink.</p>
+
+        <div id="level-complete-stats" class="stats-grid"></div>
+
+        <div class="overlay-actions">
+          <button id="btn-next-level" class="btn btn-primary" type="button">Enter Level II: The Last Illumination</button>
+          <button id="btn-complete-menu" class="btn btn-outline" type="button">Main Menu</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN 7: GAME OVER -->
+    <section id="screen-gameover" class="overlay-screen hidden" aria-labelledby="gameover-title">
+      <div class="manuscript-card compact-card">
+        <div class="card-corner tl"></div>
+        <div class="card-corner tr"></div>
+        <div class="card-corner bl"></div>
+        <div class="card-corner br"></div>
+
+        <p class="folio-tag danger-tag">Seal Broken</p>
+        <h2 id="gameover-title" class="screen-heading">Chronicle Lost</h2>
+        <p id="gameover-reason" class="screen-desc">The candle has extinguished.</p>
+
+        <div id="gameover-stats" class="stats-grid"></div>
+
+        <div class="overlay-actions">
+          <button id="btn-gameover-restart" class="btn btn-primary" type="button">Restart Chronicle (R)</button>
+          <button id="btn-gameover-menu" class="btn btn-outline" type="button">Main Menu</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN 8: FINAL VICTORY -->
+    <section id="screen-victory" class="overlay-screen hidden" aria-labelledby="victory-title">
+      <div class="manuscript-card compact-card victory-card">
+        <div class="card-corner tl"></div>
+        <div class="card-corner tr"></div>
+        <div class="card-corner bl"></div>
+        <div class="card-corner br"></div>
+
+        <p class="folio-tag gold-tag">Codex Completed</p>
+        <h2 id="victory-title" class="screen-heading">Master of the Last Illumination</h2>
+        <p class="screen-desc">Every silhouette is preserved in gold leaf and the creeping marginalia ink has been vanquished.</p>
+
+        <div id="victory-stats" class="stats-grid"></div>
+
+        <div class="overlay-actions">
+          <button id="btn-victory-restart" class="btn btn-primary" type="button">Play Again (R)</button>
+          <button id="btn-victory-menu" class="btn btn-outline" type="button">Main Menu</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
