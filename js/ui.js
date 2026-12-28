@@ -198,6 +198,18 @@ export class UIManager {
 
   showVictory(stats) {
     this.renderStats(this.els.victoryStats, stats);
+    if (this.els.victoryStats) {
+      const rank =
+        stats.score >= 4200
+          ? 'Grand Illuminator'
+          : stats.score >= 3000
+          ? 'Master Archivist'
+          : 'Keeper of the Codex';
+      const rankCard = document.createElement('div');
+      rankCard.className = 'stat-item';
+      rankCard.innerHTML = `<span class="stat-label">Title Earned</span><span class="stat-val">${rank}</span>`;
+      this.els.victoryStats.appendChild(rankCard);
+    }
     this.showScreen('victory');
   }
 }
