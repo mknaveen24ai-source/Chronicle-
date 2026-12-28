@@ -166,3 +166,110 @@ test('Pause, resume, Level 2 progression, and final victory work end-to-end', ()
   assert.equal(game.score, 0);
   assert.equal(game.totalCaptures, 0);
 });
+
+import fs from 'node:fs';
+import path from 'node:path';
+import { ConveyorSystem } from '../js/conveyor.js';
+import { InkSystem } from '../js/ink.js';
+import { ParticleSystem } from '../js/particles.js';
+import { getLevelConfig, getTutorialForState } from '../js/levels.js';
+
+test('ConveyorSystem reverses direction and updates belt offsets cleanly', () => {
+  const conv = new ConveyorSystem(1100, [276, 404]);
+  assert.equal(conv.direction, 1);
+  conv.update(0.2, 100);
+  assert.ok(conv.beltOffset >= 0 && conv.beltOffset < 48);
+
+  const nextDir = conv.reverse();
+  assert.equal(nextDir, -1);
+  assert.equal(conv.reversalFlash, 1);
+  conv.update(0.2, 100);
+  assert.ok(conv.beltOffset >= 0 && conv.beltOffset < 48);
+});
+
+test('InkSystem distinguishes open-slit penetration from brass-blade deflection and purges cleanly', () => {
+  const ink = new InkSystem();
+  const aperture = new Aperture(550, 340);
+  aperture.setAngle(0); // Open slit facing right (+X)
+
+  const cfg = getLevelConfig(2);
+  // Blot right outside the open slit (+X side)
+  ink.blots.push({
+    x: 550 + aperture.outerRadius + 2,
+    y: 340,
+    vx: -50,
+    vy: 0,
+    speed: 100,
+    radius: 12,
+    curveStrength: 0,
+    wobblePhase: 0,
+  });
+
+  const ev1 = ink.update(0.05, { ...cfg, inkEnabled: false }, aperture, 1, 1100, 680);
+  assert.equal(ev1.slitHits, 1);
+  assert.ok(ink.danger >= cfg.slitHitDanger);
+
+  const dangerBeforeDeflect = ink.danger;
+  // Blot on opposite side (-X), hitting solid brass shutter plate
+  ink.blots.push({
+    x: 550 - aperture.outerRadius - 2,
+    y: 340,
+    vx: 50,
+    vy: 0,
+    speed: 100,
+    radius: 12,
+    curveStrength: 0,
+    wobblePhase: 0,
+  });
+
+  const ev2 = ink.update(0.05, { ...cfg, inkEnabled: false }, aperture, 1, 1100, 680);
+  assert.equal(ev2.deflections, 1);
+  assert.ok(ink.danger - dangerBeforeDeflect < cfg.slitHitDanger);
+
+  const purged = ink.purgeInk(10, { x: 550, y: 340 }, 240);
+  assert.equal(purged, 0);
+  assert.ok(ink.danger < dangerBeforeDeflect + cfg.deflectDanger);
+});
+
+test('ParticleSystem spawns and expires particles, rings, and floating texts', () => {
+  const ps = new ParticleSystem();
+  ps.spawnGoldBurst(550, 340, 10);
+  ps.spawnInkBurst(550, 340, 6);
+  ps.spawnShockwave(550, 340, 200);
+  ps.spawnFloatingText(550, 340, '+150');
+
+  assert.equal(ps.particles.length, 16);
+  assert.equal(ps.rings.length, 1);
+  assert.equal(ps.texts.length, 1);
+
+  for (let i = 0; i < 30; i++) {
+    ps.update(0.05);
+  }
+  assert.equal(ps.particles.length, 0);
+  assert.equal(ps.rings.length, 0);
+  assert.equal(ps.texts.length, 0);
+});
+
+test('Level configs progress cleanly and all DOM IDs referenced in JS exist in index.html', () => {
+  const l1 = getLevelConfig(1);
+  const l2 = getLevelConfig(2);
+  assert.ok(l2.silhouetteSpeed > l1.silhouetteSpeed);
+  assert.ok(l2.toleranceDeg < l1.toleranceDeg);
+  assert.ok(l2.lightDrainRate > l1.lightDrainRate);
+  assert.ok(getTutorialForState(l1, 0).includes('Step 1'));
+  assert.ok(getTutorialForState(l1, 3).includes('Conveyors Reversed'));
+
+  const html = fs.readFileSync(path.resolve('index.html'), 'utf8');
+  const uiSrc = fs.readFileSync(path.resolve('js/ui.js'), 'utf8');
+  const mainSrc = fs.readFileSync(path.resolve('js/main.js'), 'utf8');
+
+  const idMatches = [...(uiSrc + '\n' + mainSrc).matchAll(/getElementById\('([^']+)'\)/g)].map(
+    (m) => m[1]
+  );
+  for (const id of idMatches) {
+    assert.ok(
+      html.includes(`id="${id}"`),
+      `Expected element id="${id}" to exist in index.html`
+    );
+  }
+});
