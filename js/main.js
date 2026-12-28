@@ -52,6 +52,13 @@ function bootstrap() {
           game.startNewGame();
         }
       },
+      onConfirm: () => {
+        if (game?.phase === 'menu' || game?.phase === 'instructions') {
+          game.startNewGame();
+        } else if (game?.phase === 'levelComplete') {
+          game.startLevel(2);
+        }
+      },
     }
   );
 

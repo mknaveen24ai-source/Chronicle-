@@ -103,6 +103,11 @@ export class PlayerInput {
       return;
     }
 
+    if (code === 'Enter' && !e.repeat) {
+      this.callbacks.onConfirm?.();
+      return;
+    }
+
     if (code === 'KeyA' || code === 'ArrowLeft') {
       this.keys.left = true;
     } else if (code === 'KeyD' || code === 'ArrowRight') {
