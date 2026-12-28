@@ -1,0 +1,11 @@
+{
+  "name": "chronicle-aperture",
+  "version": "1.0.0",
+  "description": "Illuminated-manuscript 2D arcade game powered by HTML5 Canvas, CSS3, and modular JavaScript.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/game.test.js"
+  },
+  "keywords": ["html5", "canvas", "arcade", "game"],
+  "license": "MIT"
+}
