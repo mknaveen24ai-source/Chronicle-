@@ -39,6 +39,8 @@ function bootstrap() {
       onTogglePause: () => {
         if (game?.phase === 'playing' || game?.phase === 'paused') {
           game.togglePause();
+        } else if (game?.phase === 'instructions' || game?.phase === 'credits') {
+          game.returnToMenu();
         }
       },
       onQuickRestart: () => {
