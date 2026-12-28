@@ -96,6 +96,15 @@ export class Renderer {
     // 4. Central rotating parchment-seal aperture
     state.aperture.render(ctx, toleranceRad, anyAlignedInZone);
 
+    if (anyAlignedInZone) {
+      ctx.save();
+      ctx.textAlign = 'center';
+      ctx.font = 'bold 13px "Palatino Linotype", Georgia, serif';
+      ctx.fillStyle = '#5c6643';
+      ctx.fillText('✦ ALIGNED · SEAL NOW (SPACE)', state.aperture.x, state.aperture.y + state.aperture.outerRadius + 28);
+      ctx.restore();
+    }
+
     // 5. Marginalia ink motes, stains, and border tendrils
     state.ink.render(ctx, width, height);
 
